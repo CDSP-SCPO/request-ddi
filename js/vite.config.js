@@ -15,6 +15,7 @@ export default defineConfig({
         questionDetail: resolve(__dirname, "src/question_detail.js"),
         searchResults: resolve(__dirname, "src/search_results/init.js"),
         importCsv: resolve(__dirname, "src/import.js"),
+        importSurveyCsv: resolve(__dirname, "src/import_survey_csv.js"),
         importStatus: resolve(__dirname, "src/import_status.js"),
       },
       output: {

@@ -123,3 +123,10 @@ can be found in the server logs:
 
 Once the data has been successfully uploaded, the application is ready and metadata
 can be searched by visiting [`http://localhost:8000/`](http://localhost:8000/).
+
+## Importing a survey from a single CSV file
+
+A survey can also be imported without any XML file, from a single CSV file containing both
+the survey information and its variables. This is done from the page
+`/import/csv` (menu `Import de données` > `Import via CSV`). The format of the file is
+described in [import-formats.md](design/import-formats.md).

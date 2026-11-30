@@ -11,7 +11,9 @@ from django.utils.decorators import method_decorator
 from django.views import View
 
 # -- LOCAL
-from request_ddi.core.forms import DDIImportForm, DDIXMLUploadForm
+from request_ddi.core.csv_parser import parse_survey_csv
+from request_ddi.core.exceptions import DataImportError
+from request_ddi.core.forms import DDIImportForm, DDIXMLUploadForm, SurveyCSVImportForm
 from request_ddi.core.models import UploadedDDIXMLFile
 from request_ddi.core.parser import decode_xml_content, extract_id_from_xml
 from request_ddi.utils.csv import read_csv_file
@@ -43,6 +45,45 @@ class DDIImportView(StaffRequiredMixin, ImportViewMixin, View):
             for row in read_csv_file(content):
                 data.append(row)
         return data
+
+
+@method_decorator(log_time, name="dispatch")
+class SurveyCSVImportView(StaffRequiredMixin, ImportViewMixin, View):
+    """Importe une ou plusieurs enquêtes, chacune décrite par un seul fichier CSV
+    (infos de l'enquête et variables), sans fichier DDI XML.
+
+    Chaque CSV est converti en un dictionnaire de même forme que celui produit par le
+    parser DDI-C, puis traité par la même tâche `import_data`.
+    """
+
+    template_name = "import_survey_csv.html"
+    form_class = SurveyCSVImportForm
+    success_url = reverse_lazy("request_ddi:import_survey_csv")
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name, {"csv_form": self.form_class()})
+
+    def get_data(self, form):
+        surveys = []
+        errors = []
+        for file in self.request.FILES.getlist("csv_file"):
+            if not file.name.lower().endswith(".csv"):
+                errors.append(f"{file.name} : le fichier doit être au format CSV.")
+                continue
+            try:
+                text = file.read().decode("utf-8-sig")
+            except UnicodeDecodeError:
+                errors.append(f"{file.name} : le fichier doit être encodé en UTF-8.")
+                continue
+            try:
+                surveys.append(parse_survey_csv(text))
+            except DataImportError as e:
+                errors.extend(f"{file.name} : {error}" for error in e.errors)
+
+        if errors:
+            msg = "Le(s) fichier(s) CSV contien(nen)t des erreurs"
+            raise DataImportError(msg, errors=errors)
+        return surveys
 
 
 @method_decorator(log_time, name="dispatch")

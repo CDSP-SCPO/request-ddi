@@ -15,6 +15,7 @@ from request_ddi.utils.normalize_string import (
     normalize_string_for_database,
 )
 
+from .dataverse import dataverse_server_from_url, fill_study_from_dataverse
 from .documents import BindingSurveyDocument
 from .exceptions import DataValidationError
 from .models import (
@@ -38,9 +39,21 @@ logger = logging.getLogger("performance")
 
 @task(takes_context=True)
 def import_data(context, survey):
-    # The same endpoint handles DDI-C and DDI-L: the schema is detected here from the
-    # XML namespace and the data are parsed accordingly.
-    survey_data = fetch_and_parse_xml(survey)
+    # A survey coming from a CSV file (see csv_parser) is already fully parsed and carries
+    # its variables. Otherwise the XML is fetched and parsed here, and the schema (DDI-C
+    # or DDI-L) is detected from the XML namespace.
+    if survey.get("variables") is not None:
+        survey_data = survey
+        # With an Url (base URL of a Dataverse), the empty study fields are completed
+        # from that Dataverse, using the DOI to find the survey.
+        server = dataverse_server_from_url(survey_data.get("url", ""))
+        if server:
+            fill_study_from_dataverse(survey_data, server)
+        if not survey_data["title"]:
+            msg = f"Le titre de l'enquête {survey_data['id']} est vide : renseignez 'Title'."
+            raise DataValidationError(msg)
+    else:
+        survey_data = fetch_and_parse_xml(survey)
 
     # Conversion de survey_start_date en objet date (année uniquement)
     for d in ("start_date", "date_last_version"):

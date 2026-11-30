@@ -11,7 +11,7 @@ from .views.detail_views import QuestionDetailView
 from .views.export_views import export_page
 
 # -- REQUEST_DDI (LOCAL)
-from .views.import_views import DDIImportView, DDIXMLUploadView
+from .views.import_views import DDIImportView, DDIXMLUploadView, SurveyCSVImportView
 from .views.search_views import (
     RepresentedVariableSearchView,
     search_results,
@@ -32,6 +32,11 @@ urlpatterns = [
         "import/ddi/xml",
         DDIXMLUploadView.as_view(),
         name="import_xml",
+    ),
+    path(
+        "import/csv",
+        SurveyCSVImportView.as_view(),
+        name="import_survey_csv",
     ),
     # === Recherche de variables représentées ===
     path("", RepresentedVariableSearchView.as_view(), name="representedvariable_search"),

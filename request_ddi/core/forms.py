@@ -17,6 +17,19 @@ class DDIXMLUploadForm(forms.Form):
     xml_files = forms.FileField(label="Sélectionnez un ou plusieurs fichiers XML")
 
 
+class SurveyCSVImportForm(forms.Form):
+    """Import d'une enquête complète (infos + variables) décrite par un seul CSV."""
+
+    csv_file = forms.FileField(label="Sélectionnez un ou plusieurs fichiers CSV")
+
+    def clean_csv_file(self):
+        csv_file = self.cleaned_data["csv_file"]
+        if not csv_file.name.lower().endswith(".csv"):
+            msg = "Le fichier doit être au format CSV."
+            raise forms.ValidationError(msg)
+        return csv_file
+
+
 class DDIImportForm(forms.Form):
     csv_file = forms.FileField(label="Sélectionnez un fichier CSV")
 

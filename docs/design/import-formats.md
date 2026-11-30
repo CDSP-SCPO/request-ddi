@@ -90,53 +90,76 @@ attributes `docDscr`, `stdyDscr` and `dataDscr`.
 
 This import format uses CSV for both survey metadata and variable level metadata. This
 is relevant for the surveys that have no DDI-C documentation available. In this format,
-each CSV file contains metadata of one survey.
+each CSV file contains metadata of one survey. The file is imported from the page
+`/import/csv` and is turned into the same data structure as a parsed DDI-C XML file, so
+the survey ends up in the database exactly as if it had been imported from a XML file.
 
-The first line of the CSV is ignored and it can contain form of metadata. The second line
-must contain the headers of survey metadata and then third line
-contains the values of these headers.
+The file has two blocks. Each block starts with a banner line (`STUDY INFORMATION` and
+`QUESTION INFORMATION`). Empty lines are ignored. The delimiter (`,`, `;` or tab) is
+detected and the file must be encoded in UTF-8.
 
-- Id: DOI of the survey
+Under `STUDY INFORMATION`, one line contains the headers of the survey metadata and the
+next line contains the values of these headers.
+
+- Id (required): DOI of the survey (`doi:...`) or, if it has none,
+  `local:request/<unique identifier>` where the identifier is strictly alphanumeric
+- Title (required unless `Url` is given): Title of the survey
+- Group (required): Group of the survey
+- SubGroup (required): Sub-group of the survey
+
+The depositor is expected to fill the study information. When `Url` is given (with a DOI
+as Id), the study fields left empty (Title, Lang, Author, Producer, Distributor, StartDate,
+GeographicCoverage, GeographicUnit, UnitOfAnalysis, Contact) are completed during the
+import from the Dataverse API of that server, which finds the survey from its DOI. Values
+present in the CSV are never overwritten. There is no default server: without `Url`,
+nothing is fetched and `Title` is required.
+
+- Url: base URL of the Dataverse that hosts the survey (e.g. `https://data.sciencespo.fr`);
+  only the scheme and domain are used. Requires a DOI as Id (see below)
 - Lang: Language of the survey
-- Title: Title of the survey
+- Author: Authors of the survey
 - Producer: Producer of the survey
 - Distributor: Distributor of the survey
-- StartDate: Start date of the survey
+- StartDate: Start date of the survey (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`)
 - GeographicCoverage: Geographic coverage of the survey
 - GeographicUnit: Geographic unit of the survey
 - UnitOfAnalysis: Unit of analysis of the survey
 - Contact: Contact information of the survey
-- Group: Group of the survey
-- SubGroup: Sub-group of the survey
 
-Fourth line is ignored again to indicate a "line break". Fifth line must contain
-the headers of the variable level metadata and sixth line
-onwards, variables must be documented. Here are the columns that must be included
-for variable level metadata. Optional columns are indicated.
+Under `QUESTION INFORMATION`, one line contains the headers of the variable level
+metadata and each following line documents one variable.
 
-- QuestionName
-- QuestionText
-- RepresentationType (optional)
-- CodeList
-- MissingValue
-- VariableName
-- VariableLabel
-- Univers (optional)
-- Notes (optional)
+- VariableName (required): name of the variable, unique within the survey (equivalent
+  of the attribute `name` of `<var>` in DDI-C)
+- VariableLabel: label of the variable (`<labl>`)
+- QuestionText: text of the question (`<qstnLit>`). It must be empty for a variable that
+  is not a question (_e.g._ an identifier or a timestamp)
+- CodeList: modalities of the variable (`<catgry>`)
+- MissingValue: missing value codes of the variable (`<catgry missing="Y">`)
+- Univers: universe of the variable
+- Notes: notes on the variable
+- QuestionName: read and checked, but not stored for the moment (no equivalent in DDI-C)
+- RepresentationType: one of `code`, `text`, `numeric`, `autre`. It is checked (a `code`
+  variable must have a `CodeList`) but not stored for the moment
 
-Absence of columns which are marked as optional **should not** block the import process.
-An example file for the CSV format can be found [here](request_csv_import_template.csv). Columns
-`codes` and `missing_value_codes` must have following format:
-
-```bash
-<CodeNumber>,<CodeLabel>,<NumberOfResponses>
-```
-
-where `NumberOfResponses` is optional. Each code must be delimited by `|` as follows:
+Only the required columns must be present, the other ones can be absent. As with a DDI-C
+XML file, a variable that has neither a question text nor any modality is not imported.
+An example file for the CSV format can be found [here](request_csv_import_template.csv).
+Columns `CodeList` and `MissingValue` must have following format:
 
 ```bash
-<Code1>,<CodeLabel1>,<CodeResponses1>|<Code2>,<CodeLabel2>,<CodeResponses2>|...
+<Code>, <Label>, <NumberOfResponses>
 ```
+
+where `NumberOfResponses` is optional (it is 0 when absent). Each code must be delimited
+by `|` as follows:
+
+```bash
+<Code1>, <Label1>, <Responses1> | <Code2>, <Label2>, <Responses2> | ...
+```
+
+The file is validated as a whole before anything is imported, and all the errors found are
+reported with their line number.
 
 The above two formats must be implemented in the app. In fact any tabular data format
 can be easily integrated into the app with carefully designed interface.
