@@ -2,7 +2,9 @@ from urllib.parse import urlsplit
 
 import requests
 
-from .exceptions import DataImportError
+from request_ddi.utils.datetime import parse_date
+
+from .exceptions import DataImportError, InvalidDateError
 
 
 def _get_field(fields, type_name):
@@ -17,6 +19,58 @@ def _extract_compound(fields, type_name, subfield):
     if not values:
         return ""
     return "; ".join(entry[subfield]["value"] for entry in values if subfield in entry)
+
+
+# Survey.producer, geographic_coverage, geographic_unit, unit_of_analysis and contact are
+# CharFields of 510 characters: longer Dataverse values would make the save fail.
+_MAX_CHAR_FIELD = 510
+
+
+def _extract_authors(fields):
+    """Authors as the XML parser gives them: "Name (affiliation)" when there is one."""
+    entries = _get_field(fields, "author") or []
+    authors = []
+    for entry in entries:
+        name = entry.get("authorName", {}).get("value", "")
+        affiliation = entry.get("authorAffiliation", {}).get("value", "")
+        if name:
+            authors.append(f"{name} ({affiliation})" if affiliation else name)
+    return "; ".join(authors)
+
+
+def _first_email(fields):
+    """The XML only carries one contact email, so keep the first one."""
+    entries = _get_field(fields, "datasetContact") or []
+    for entry in entries:
+        email = entry.get("datasetContactEmail", {}).get("value", "").strip()
+        if email:
+            return email
+    return ""
+
+
+def _valid_date(value):
+    """Return `value` if the importer can parse it, else "" (an odd Dataverse date must
+    not make the whole import fail)."""
+    try:
+        parse_date(value, "")
+    except InvalidDateError:
+        return ""
+    return value
+
+
+def _start_date(version, fields):
+    """Production date, else the start of the time period covered or of the collection."""
+    candidates = [version.get("productionDate", "")]
+    for type_name, subfield in (
+        ("timePeriodCovered", "timePeriodCoveredStart"),
+        ("dateOfCollection", "dateOfCollectionStart"),
+    ):
+        for entry in _get_field(fields, type_name) or []:
+            candidates.append(entry.get(subfield, {}).get("value", ""))
+    for candidate in candidates:
+        if candidate and _valid_date(candidate):
+            return candidate
+    return ""
 
 
 def _find_xml_file_id(files):
@@ -66,15 +120,15 @@ def fetch_dataverse_metadata(doi, dataverse_server):
     return {
         "title": _get_field(fields, "title") or "",
         "xml_lang": data.get("metadataLanguage", ""),
-        "author": _extract_compound(fields, "author", "authorName"),
-        "producer": _extract_compound(fields, "producer", "producerName"),
+        "author": _extract_authors(fields),
+        "producer": _extract_compound(fields, "producer", "producerName")[:_MAX_CHAR_FIELD],
         "distributor": _extract_compound(fields, "distributor", "distributorName"),
-        "start_date": version.get("productionDate", ""),
-        "geographic_coverage": geographic_coverage,
-        "geographic_unit": geographic_unit,
-        "unit_of_analysis": unit_of_analysis,
-        "contact": _extract_compound(fields, "datasetContact", "datasetContactEmail"),
-        "date_last_version": version.get("distributionDate", ""),
+        "start_date": _start_date(version, fields),
+        "geographic_coverage": geographic_coverage[:_MAX_CHAR_FIELD],
+        "geographic_unit": geographic_unit[:_MAX_CHAR_FIELD],
+        "unit_of_analysis": unit_of_analysis[:_MAX_CHAR_FIELD],
+        "contact": _first_email(fields)[:_MAX_CHAR_FIELD],
+        "date_last_version": _valid_date(version.get("distributionDate", "")),
         "xml_file_id": xml_file_id,
     }
 

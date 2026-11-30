@@ -130,3 +130,16 @@ A survey can also be imported without any XML file, from a single CSV file conta
 the survey information and its variables. This is done from the page
 `/import/csv` (menu `Import de données` > `Import via CSV`). The format of the file is
 described in [import-formats.md](design/import-formats.md).
+
+The `Url` column is optional. It is the base URL of the Dataverse hosting the survey
+(_e.g._ `https://data.sciencespo.fr`) and requires a DOI as `Id`. When it is given, the
+study fields left empty in the CSV (`Title`, `Lang`, `Author`, `Producer`, `Distributor`,
+`StartDate`, `GeographicCoverage`, `GeographicUnit`, `UnitOfAnalysis`, `Contact`) are
+completed during the import from the Dataverse API of that server, which finds the survey
+from its DOI. Values already present in the CSV are never overwritten. There is no default
+server: without `Url`, nothing is fetched and `Title` is required.
+
+Importing a survey that already exists behaves as for the XML import: it is skipped unless
+the option "Ignorer les doublons et mettre à jour les variables" is checked, in which case
+the survey is updated. Variables removed from the file are not deleted from the database.
+The progress of the imports can be followed on `/import/status/`.
