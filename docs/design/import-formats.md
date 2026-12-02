@@ -66,9 +66,7 @@ The following columns are required to be present in the CSV file:
 `group` and `subGroup` are organization dependent and they are solely
 responsible for providing logical entries.
 
-`id` is either a DOI (`doi:...`) or, when the survey has none, `local:request/<unique
-identifier>` where the identifier is strictly alphanumeric (no spaces, hyphens,
-underscores, etc.), _e.g._ the short name of the survey.
+`id` is the DOI of the survey (`doi:...`).
 
 The import endpoint (`/import/ddi`) is the same for DDI-C and DDI-L: the schema is
 detected inside the import task from the XML namespace. DDI-L parsing is not yet

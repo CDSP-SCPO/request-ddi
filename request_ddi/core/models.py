@@ -5,7 +5,6 @@ from collections import defaultdict
 from django.db import models
 
 # -- REQUEST_DDI (LOCAL)
-from request_ddi.core.identifiers import is_doi
 from request_ddi.utils.normalize_string import normalize_string_for_comparison
 
 
@@ -34,12 +33,6 @@ class Subcollection(models.Model):
 
 
 class Survey(models.Model):
-    @property
-    def has_doi(self):
-        """True si `external_ref` est un vrai DOI (et non un `local:request/...`), seul cas
-        où l'on peut construire un lien vers la source."""
-        return is_doi(self.external_ref)
-
     subcollection = models.ForeignKey(Subcollection, on_delete=models.CASCADE, null=True)
     external_ref = models.CharField(max_length=255, unique=True)
     name = models.TextField()

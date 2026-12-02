@@ -6,8 +6,7 @@ from request_ddi.core.exceptions import (
     InvalidDOIError,
     UnsupportedDDISchemaError,
 )
-from request_ddi.core.identifiers import is_doi, is_local_id, is_valid_survey_id
-from request_ddi.core.models import Survey
+from request_ddi.core.identifiers import is_doi
 from request_ddi.core.parser import (
     DDI_SCHEMA_CODEBOOK,
     DDI_SCHEMA_LIFECYCLE,
@@ -19,32 +18,12 @@ from request_ddi.core.parser import (
 
 
 class IdentifierTests(SimpleTestCase):
-    def test_valid_ids(self):
-        self.assertTrue(is_valid_survey_id("doi:10.1234/test"))
-        self.assertTrue(is_valid_survey_id("local:request/ENEF2017"))
+    def test_is_doi(self):
+        self.assertTrue(is_doi("doi:10.1234/test"))
 
-    def test_invalid_local_ids(self):
-        for bad in (
-            "local:request/",
-            "local:request/with space",
-            "local:request/with-hyphen",
-            "local:request/with_underscore",
-            "local:other/abc",
-            "ENEF2017",
-            "",
-            None,
-        ):
-            self.assertFalse(is_valid_survey_id(bad), bad)
-
-    def test_is_doi_and_is_local_id_are_exclusive(self):
-        self.assertTrue(is_doi("doi:10.1/x"))
-        self.assertFalse(is_local_id("doi:10.1/x"))
-        self.assertTrue(is_local_id("local:request/abc"))
-        self.assertFalse(is_doi("local:request/abc"))
-
-    def test_survey_has_doi(self):
-        self.assertTrue(Survey(external_ref="doi:10.1/x").has_doi)
-        self.assertFalse(Survey(external_ref="local:request/abc").has_doi)
+    def test_is_not_doi(self):
+        for bad in ("local:request/ENEF2017", "10.1234/test", "ENEF2017", "", None):
+            self.assertFalse(is_doi(bad), bad)
 
 
 class DDISchemaTests(TestCase):
@@ -70,11 +49,9 @@ class DDISchemaTests(TestCase):
         ):
             fetch_and_parse_xml({"id": "doi:1/a", "url": "https://example.com/x.xml"})
 
-    def test_local_id_is_parsed_and_extracted(self):
+    def test_non_doi_id_is_rejected(self):
         xml = self.CODEBOOK.format(id="local:request/ENEF2017")
-        self.assertEqual(parse_codebook_xml_file(xml)["id"], "local:request/ENEF2017")
-        self.assertEqual(extract_id_from_xml(xml), "local:request/ENEF2017")
-
-    def test_invalid_local_id_is_rejected(self):
         with self.assertRaises(InvalidDOIError):
-            parse_codebook_xml_file(self.CODEBOOK.format(id="local:request/ENEF-2017"))
+            parse_codebook_xml_file(xml)
+        with self.assertRaises(InvalidDOIError):
+            extract_id_from_xml(xml)

@@ -16,7 +16,7 @@ from request_ddi.core.exceptions import (
     InvalidDOIError,
     PartialDataImportError,
 )
-from request_ddi.core.identifiers import is_valid_survey_id
+from request_ddi.core.identifiers import is_doi
 from request_ddi.core.models import (
     Survey,
 )
@@ -176,11 +176,8 @@ class ImportViewMixin:
         for survey_data in survey_datas:
             try:
                 survey_id = survey_data["id"]
-                if not is_valid_survey_id(survey_id):
-                    msg = (
-                        f"L'Id {survey_id} n'est pas dans le bon format (attendu : 'doi:...' "
-                        "ou 'local:request/<identifiant alphanumérique>')"
-                    )
+                if not is_doi(survey_id):
+                    msg = f"L'Id {survey_id} n'est pas dans le bon format (attendu : 'doi:...')"
                     raise InvalidDOIError(msg)
                 if survey_id in skip_ids:
                     skipped_surveys.append(survey_id)
@@ -224,7 +221,7 @@ class ImportViewMixin:
         duplicates = []
         for row in survey_datas:
             survey_id = row.get("id", "").strip()
-            if not is_valid_survey_id(survey_id):
+            if not is_doi(survey_id):
                 continue
             try:
                 if Survey.objects.filter(external_ref=survey_id).exists():

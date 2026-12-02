@@ -17,7 +17,7 @@ from .exceptions import (
     MissingAttributeError,
     UnsupportedDDISchemaError,
 )
-from .identifiers import is_valid_survey_id
+from .identifiers import is_doi
 from .models import UploadedDDIXMLFile
 
 logger = logging.getLogger(__name__)
@@ -113,7 +113,7 @@ def decode_xml_content(raw_bytes, filename):
 
 
 def extract_id_from_xml(content):
-    """Extrait uniquement l'Id (DOI ou identifiant local `local:request/...`) d'un fichier XML DDI, via xpath (lxml), sans parser
+    """Extrait uniquement l'Id (un DOI) d'un fichier XML DDI, via xpath (lxml), sans parser
     l'intégralité du codebook. Utile pour un DDI-L volumineux, où un parsing complet
     juste pour identifier le fichier serait inutilement coûteux.
     """
@@ -134,7 +134,7 @@ def extract_id_from_xml(content):
         if ele.text is None:
             continue
         survey_id = ele.text.strip()
-        if is_valid_survey_id(survey_id):
+        if is_doi(survey_id):
             return survey_id
 
     msg = "Id introuvable"
@@ -163,11 +163,8 @@ def parse_codebook_xml_file(content):  # noqa: PLR0915,C901
         id_tag = soup.find("IDNo", attrs={"agency": "DataCite"}) or soup.find("IDNo")
         survey_id = id_tag.text.strip() if id_tag else None
 
-        if not is_valid_survey_id(survey_id):
-            msg = (
-                f"Id {survey_id} invalide (doit commencer par 'doi:' ou être de la forme "
-                "'local:request/<identifiant alphanumérique>')"
-            )
+        if not is_doi(survey_id):
+            msg = f"Id {survey_id} invalide (doit commencer par 'doi:')"
             raise InvalidDOIError(msg)
 
         # Intialise data
