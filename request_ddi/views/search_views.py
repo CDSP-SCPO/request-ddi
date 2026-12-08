@@ -86,7 +86,12 @@ class SearchResultsDataView(ListView):
             )
             .highlight("variable.question_text", fragment_size=10000)
             .highlight("variable.categories.category_label", fragment_size=10000)
-            .highlight("variable_name", fragment_size=10000)
+            .highlight(
+                "variable_name",
+                fragment_size=10000,
+                type="unified",
+                matched_fields=["variable_name.keyword"],
+            )
             .highlight("variable.internal_label", fragment_size=10000)
         )
 
