@@ -17,9 +17,12 @@ from .models import BindingSurveyRepresentedVariable
 
 logger = logging.getLogger(__name__)
 
+MIN_SUBSTRING_LENGTH = 2
+
 
 @registry.register_document
 class BindingSurveyDocument(Document):
+    variable_name = fields.TextField(fields={"keyword": fields.KeywordField()})
     survey = fields.ObjectField(
         properties={
             "id": fields.IntegerField(),
@@ -94,7 +97,6 @@ class BindingSurveyDocument(Document):
     class Django:
         model = BindingSurveyRepresentedVariable
         fields = [  # noqa: RUF012
-            "variable_name",
             "notes",
             "universe",
         ]
@@ -394,13 +396,40 @@ class BindingSurveyDocument(Document):
                     }
                 )
             elif search_location == "variable_name":
-                queries += [
+                variable_queries = [
                     {"match_phrase_prefix": {"variable_name": {"query": query, "boost": 10}}},
                     *[
                         {"match": {"variable_name": {"query": term, "operator": "or", "boost": 5}}}
                         for term in terms
                     ],
                 ]
+                queries.extend(variable_queries)
+
+                # Add literal substring matches without boosting existing name matches.
+                if len(query) >= MIN_SUBSTRING_LENGTH and len(terms) == 1:
+                    escaped = query.replace("\\", "\\\\").replace("*", "\\*").replace("?", "\\?")
+                    queries.append(
+                        {
+                            "constant_score": {
+                                "filter": {
+                                    "bool": {
+                                        "must": [
+                                            {
+                                                "wildcard": {
+                                                    "variable_name.keyword": {
+                                                        "value": f"*{escaped}*",
+                                                        "case_insensitive": True,
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "must_not": variable_queries,
+                                    }
+                                },
+                                "boost": 0.1,
+                            }
+                        }
+                    )
             elif search_location == "internal_label":
                 queries += [
                     {
