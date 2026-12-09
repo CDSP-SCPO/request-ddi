@@ -94,7 +94,7 @@ def import_data(context, survey):
                 survey, survey_data["variables"]
             )
     except Exception as e:
-        msg = f"Id '{survey_id}': Erreur inattendue : {e!s}"
+        msg = f"DOI '{survey_id}': Erreur inattendue : {e!s}"
         raise ValueError(msg) from e
     finally:
         duration = time.time() - start_time

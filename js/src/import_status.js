@@ -77,7 +77,7 @@ function iconSvg(status) {
 
 function taskCardHtml(t) {
   const statusLow = t.status.toLowerCase();
-  const doiLabel  = t.survey_id || "Id inconnu";
+  const doiLabel  = t.survey_id || "DOI inconnu";
   const doiClass  = t.survey_id ? "" : " task-card__doi--unknown";
 
   const icon  = iconSvg(t.status);
@@ -139,7 +139,7 @@ function taskCardHtml(t) {
 
 // ── Modal traceback ──
 function openTraceback(task) {
-  modalDoi.textContent = task.survey_id || "Id inconnu";
+  modalDoi.textContent = task.survey_id || "DOI inconnu";
   modalContent.textContent = task.traceback || "(pas de traceback disponible)";
   modal.hidden = false;
   document.body.style.overflow = "hidden";

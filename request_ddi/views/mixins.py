@@ -177,7 +177,7 @@ class ImportViewMixin:
             try:
                 survey_id = survey_data["id"]
                 if not is_doi(survey_id):
-                    msg = f"L'Id {survey_id} n'est pas dans le bon format (attendu : 'doi:...')"
+                    msg = f"Le DOI {survey_id} n'est pas dans le bon format (attendu : 'doi:...')"
                     raise InvalidDOIError(msg)
                 if survey_id in skip_ids:
                     skipped_surveys.append(survey_id)
@@ -192,7 +192,7 @@ class ImportViewMixin:
                 num_surveys += 1
 
             except Exception as e:
-                errors.append(f"Erreur pour l'enquête d'Id {survey_id} : {e}")
+                errors.append(f"Erreur pour l'enquête de DOI {survey_id} : {e}")
 
         if errors:
             if successful_surveys:

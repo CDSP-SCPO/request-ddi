@@ -212,7 +212,7 @@ function confirmMissingUrlIds(ids) {
     title: "Fichiers XML déjà déposés ?",
     html: `
       <p style="text-align:left">Les enquêtes suivantes n'ont pas d'URL dans le CSV : l'import ira
-      chercher un fichier XML déjà déposé pour leur Id. Assurez-vous de l'avoir déposé avant de
+      chercher un fichier XML déjà déposé pour leur DOI. Assurez-vous de l'avoir déposé avant de
       continuer, sinon l'import échouera pour ces enquêtes.</p>
       <ul style="text-align:left">${ids.map((surveyId) => `<li>${escapeHtml(surveyId)}</li>`).join("")}</ul>
     `,

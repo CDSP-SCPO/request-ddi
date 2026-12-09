@@ -188,7 +188,7 @@ class ImportRetryView(StaffRequiredMixin, View):
                         d = None
                     if d == survey_id:
                         return JsonResponse(
-                            {"error": "Une tâche plus récente existe déjà pour cet Id"},
+                            {"error": "Une tâche plus récente existe déjà pour ce DOI"},
                             status=409,
                         )
 

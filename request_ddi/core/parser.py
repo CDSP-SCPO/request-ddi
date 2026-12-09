@@ -55,7 +55,7 @@ def fetch_and_parse_xml(data):
 
         # Check if Id in XML matches with the Id in CSV file
         if parsed["id"] != data["id"]:
-            msg = f"Le XML téléchargé ne correspond pas à cette enquête (Ids trouvés dans le XML : {parsed['id']})"
+            msg = f"Le XML téléchargé ne correspond pas à cette enquête (DOIs trouvés dans le XML : {parsed['id']})"
             raise InvalidDDICError(msg)
 
         # Merge parsed XML data with survey study data
@@ -137,7 +137,7 @@ def extract_id_from_xml(content):
         if is_doi(survey_id):
             return survey_id
 
-    msg = "Id introuvable"
+    msg = "DOI introuvable"
     raise InvalidDOIError(msg)
 
 
@@ -164,7 +164,7 @@ def parse_codebook_xml_file(content):  # noqa: PLR0915,C901
         survey_id = id_tag.text.strip() if id_tag else None
 
         if not is_doi(survey_id):
-            msg = f"Id {survey_id} invalide (doit commencer par 'doi:')"
+            msg = f"DOI {survey_id} invalide (doit commencer par 'doi:')"
             raise InvalidDOIError(msg)
 
         # Intialise data
